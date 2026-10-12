@@ -1,0 +1,69 @@
+name: Build and cache
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+# A newer push to main supersedes a build that is still running.
+concurrency:
+  group: build-and-cache
+  cancel-in-progress: true
+
+env:
+  CACHIX_CACHE_NAME: magpie
+
+jobs:
+  build:
+    runs-on: nixos-latest
+    timeout-minutes: 120
+    steps:
+      - name: Install Node.js action runtime
+        shell: sh
+        run: |
+          set -eu
+          node_path="$(nix build --no-link --print-out-paths nixpkgs#nodejs_24)"
+          echo "$node_path/bin" >> "$FORGEJO_PATH"
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Evaluate every supported system
+        run: nix flake check --accept-flake-config --all-systems --no-build
+      - name: Build and push release outputs
+        env:
+          CACHIX_AUTH_TOKEN: "${{ secrets.CACHIX_AUTH_TOKEN }}"
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$CACHIX_AUTH_TOKEN" ]]; then
+            echo "CACHIX_AUTH_TOKEN is not configured" >&2
+            exit 1
+          fi
+
+          cachix_path="$(nix build --inputs-from . --no-link --print-out-paths nixpkgs#cachix)"
+          export PATH="$cachix_path/bin:$PATH"
+
+          # Only the native system is built; other systems are evaluated above.
+          system="$(nix eval --impure --raw --expr builtins.currentSystem)"
+
+          # Build only the release outputs that the cache is missing.
+          pending=()
+          for package in magpie-cli magpie-app; do
+            out="$(nix eval --raw ".#packages.$system.$package.outPath")"
+            if nix path-info --store "https://$CACHIX_CACHE_NAME.cachix.org" "$out" >/dev/null 2>&1; then
+              echo "$package is already cached: $out"
+            else
+              pending+=(".#packages.$system.$package")
+            fi
+          done
+
+          if ((${#pending[@]} == 0)); then
+            echo 'Every release output is already cached.'
+            exit 0
+          fi
+
+          nix flake check --accept-flake-config
+          nix build --accept-flake-config --no-link --print-out-paths "${pending[@]}" \
+            | cachix push "$CACHIX_CACHE_NAME"

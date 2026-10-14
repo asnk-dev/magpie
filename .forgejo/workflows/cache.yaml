@@ -1,19 +1,15 @@
 name: Build and cache
-
 on:
   push:
     branches:
       - main
   workflow_dispatch:
-
 # A newer push to main supersedes a build that is still running.
 concurrency:
   group: build-and-cache
   cancel-in-progress: true
-
 env:
   CACHIX_CACHE_NAME: magpie
-
 jobs:
   build:
     runs-on: nixos-latest
@@ -64,6 +60,11 @@ jobs:
             exit 0
           fi
 
-          nix flake check --accept-flake-config
+          if nix config show system-features | tr ', ' '\n\n' | grep -qx kvm; then
+            nix flake check --accept-flake-config
+          else
+            echo 'skipping `nix flake check`: no kvm system feature' >&2
+          fi
+
           nix build --accept-flake-config --no-link --print-out-paths "${pending[@]}" \
             | cachix push "$CACHIX_CACHE_NAME"

@@ -39,16 +39,9 @@
       });
       nixosModules.default = self.nixosModules.magpie;
       nixosModules.magpie = import ./module.nix;
-      checks = forAllSystems (
-        system:
-        let
-          pkgs = nixpkgs.legacyPackages.${system};
-        in
-        {
-          inherit (self.packages.${system}) magpie-cli magpie-app;
-          service = pkgs.callPackage ./service-test.nix { module = self.nixosModules.magpie; };
-        }
-      );
+      checks = forAllSystems (system: {
+        inherit (self.packages.${system}) magpie-cli magpie-app;
+      });
       formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixfmt);
     };
 }

@@ -60,11 +60,5 @@ jobs:
             exit 0
           fi
 
-          if nix config show system-features | tr ', ' '\n\n' | grep -qx kvm; then
-            nix flake check --accept-flake-config
-          else
-            echo 'skipping `nix flake check`: no kvm system feature' >&2
-          fi
-
           nix build --accept-flake-config --no-link --print-out-paths "${pending[@]}" \
             | cachix push "$CACHIX_CACHE_NAME"

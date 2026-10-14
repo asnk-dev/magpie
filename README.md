@@ -65,8 +65,6 @@ A non-loopback web listener exposes an unencrypted administration interface; res
 nix flake check path:.
 ```
 
-Checks build both packages and run a NixOS VM test. The test covers disabled service behavior,
-both packages installed together, a package override with a different executable name,
-a custom web port, authenticated HTTP access, state permissions, and restart persistence.
+Checks build both packages for the current system, and the flake evaluates on every supported system.
 
-The package build does not run upstream's complete Go test suite. The VM test exercises the packaged web service.
+The package build does not run upstream's complete Go test suite.

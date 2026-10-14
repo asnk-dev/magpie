@@ -11,6 +11,11 @@ The layout follows the sibling Paseo project's flake and NixOS module.
 
 Both packages can be installed together. The flake exports an overlay and packages for `x86_64-linux` and `aarch64-linux`.
 
+Every executable is wrapped with `MAGPIE_BUN` set to the packaged nixpkgs `bun`, which plugins run on:
+without it Magpie downloads Bun's own Linux build, whose dynamic linker NixOS does not provide
+(`exit status 127: Could not start dynamically linked executable`, the `stub-ld` error).
+Setting it also leaves Magpie's own Bun downloads and updates off.
+
 ```sh
 nix build path:.#magpie-cli path:.#magpie-app
 nix run path:. -- --version

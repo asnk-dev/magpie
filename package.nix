@@ -8,6 +8,8 @@
   gtk3,
   webkitgtk_4_1,
   makeDesktopItem,
+  makeWrapper,
+  bun,
   gui ? false,
 }:
 let
@@ -33,10 +35,12 @@ in
     else
       [ "nogui" ];
   env.CGO_ENABLED = if gui then "1" else "0";
-  nativeBuildInputs = lib.optionals gui [
-    pkg-config
-    wrapGAppsHook3
-  ];
+  nativeBuildInputs =
+    lib.optionals gui [
+      pkg-config
+      wrapGAppsHook3
+    ]
+    ++ [ makeWrapper ];
   buildInputs = lib.optionals gui [
     gtk3
     webkitgtk_4_1
@@ -47,6 +51,14 @@ in
     "-X main.version=76db4c6"
   ];
   doCheck = false;
+  preFixup = lib.optionalString gui ''
+    gappsWrapperArgs+=(--set MAGPIE_BUN ${lib.getExe bun})
+  '';
+  postFixup = lib.optionalString (!gui) ''
+    for exe in "$out"/bin/*; do
+      wrapProgram "$exe" --set MAGPIE_BUN ${lib.getExe bun}
+    done
+  '';
   postInstall = ''
     mv "$out/bin/magpie" "$out/bin/${executable}"
   ''

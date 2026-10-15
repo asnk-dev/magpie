@@ -46,6 +46,7 @@ All three enable options default to `false`. `services.magpie.package` defaults 
 Neither program option is required for the service. A package override must provide Magpie's `web` command and set `meta.mainProgram`.
 
 The service runs `web --addr <listenAddress> --no-open` as the dedicated `magpie` user.
+Its PATH is the system profile's and a `coreutils`, so magpie finds the agent CLIs it runs through, such as a system-wide Claude Code.
 It stores HOME and XDG state beneath `/var/lib/magpie`, with directory permissions `0700`.
 It restarts on failure. It does not open firewall ports.
 IPv6 addresses require brackets, for example `[::1]:3430`.

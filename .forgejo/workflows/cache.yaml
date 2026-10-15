@@ -4,7 +4,6 @@ on:
     branches:
       - main
   workflow_dispatch:
-# A newer push to main supersedes a build that is still running.
 concurrency:
   group: build-and-cache
   cancel-in-progress: true
@@ -41,10 +40,9 @@ jobs:
           cachix_path="$(nix build --inputs-from . --no-link --print-out-paths nixpkgs#cachix)"
           export PATH="$cachix_path/bin:$PATH"
 
-          # Only the native system is built; other systems are evaluated above.
+          # only the native system is built here
           system="$(nix eval --impure --raw --expr builtins.currentSystem)"
 
-          # Build only the release outputs that the cache is missing.
           pending=()
           for package in magpie-cli magpie-app; do
             out="$(nix eval --raw ".#packages.$system.$package.outPath")"

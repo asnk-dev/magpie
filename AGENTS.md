@@ -14,6 +14,18 @@
 - Preserve unrelated user changes and identify the branch, worktree, files, and
   checks in every handoff.
 
+## Comments and Documents
+
+Write the shortest comment that carries what the code cannot.
+
+- Keep a comment only for a constraint, a reason, or a contract. One line.
+  Anything longer is a document, not a comment.
+- Never narrate a change: no history, alternatives, debugging stories, or how
+  something was checked. Comments, commit bodies, and documents are not a chat
+  record.
+- Never restate what the code, option name, or step already says.
+- Documents carry only what a reader needs to use or operate the thing.
+
 ## Human Review and Git Authorization
 
 All changes must be reviewed by a human before delivery.

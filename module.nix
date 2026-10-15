@@ -46,14 +46,7 @@ in
         wantedBy = [ "multi-user.target" ];
         wants = [ "network-online.target" ];
         after = [ "network-online.target" ];
-        # systemd's default PATH reaches no system binary: without the
-        # system profile, magpie finds none of the CLIs it runs through
-        # (Claude Code, Cursor's, Grok's, Devin's) and its Claude sign-in
-        # fails with "install Claude Code first" on a machine that has one.
-        # Only these two are added, through the `path` option: it merges
-        # with the default PATH systemd gives every service
-        # (nixos/lib/systemd-lib.nix, serviceConfig), where assigning
-        # `environment.PATH` outright conflicts with it at one priority.
+        # the agent CLIs magpie runs through are on the system profile
         path = [
           pkgs.coreutils
           config.system.path

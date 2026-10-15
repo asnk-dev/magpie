@@ -1,7 +1,6 @@
 # Magpie for NixOS
 
 Packages the pinned [upstream Magpie](https://github.com/yetone/magpie) source with nixpkgs `buildGoModule`.
-The layout follows the sibling Paseo project's flake and NixOS module.
 
 ## Packages
 
@@ -11,10 +10,8 @@ The layout follows the sibling Paseo project's flake and NixOS module.
 
 Both packages can be installed together. The flake exports an overlay and packages for `x86_64-linux` and `aarch64-linux`.
 
-Every executable is wrapped with `MAGPIE_BUN` set to the packaged nixpkgs `bun`, which plugins run on:
-without it Magpie downloads Bun's own Linux build, whose dynamic linker NixOS does not provide
-(`exit status 127: Could not start dynamically linked executable`, the `stub-ld` error).
-Setting it also leaves Magpie's own Bun downloads and updates off.
+Every executable is wrapped with `MAGPIE_BUN` pointing at the packaged nixpkgs `bun`, which plugins run on.
+Without it Magpie downloads its own Bun, which NixOS cannot start; with it Magpie's Bun downloads and updates stay off.
 
 ```sh
 nix build path:.#magpie-cli path:.#magpie-app
@@ -46,9 +43,8 @@ All three enable options default to `false`. `services.magpie.package` defaults 
 Neither program option is required for the service. A package override must provide Magpie's `web` command and set `meta.mainProgram`.
 
 The service runs `web --addr <listenAddress> --no-open` as the dedicated `magpie` user.
-Its PATH is systemd's default one plus a `coreutils` and the system profile, so magpie finds the agent CLIs it runs through, such as a system-wide Claude Code.
-It stores HOME and XDG state beneath `/var/lib/magpie`, with directory permissions `0700`.
-It restarts on failure. It does not open firewall ports.
+Its PATH adds the system profile to systemd's default, so magpie finds the agent CLIs it runs through, such as a system-wide Claude Code.
+It stores HOME and XDG state beneath `/var/lib/magpie` with directory permissions `0700`, restarts on failure, and opens no firewall ports.
 IPv6 addresses require brackets, for example `[::1]:3430`.
 
 Find the web access link with `journalctl -u magpie`. Upstream generates a new access key at each start.
@@ -56,7 +52,7 @@ To retain a key, use a protected systemd `EnvironmentFile` containing `MAGPIE_WE
 Do not put secrets in Nix expressions or the Nix store.
 
 The web address does not change the separate gateway listener, which defaults to `127.0.0.1:3425`.
-The service does not share personal GUI/CLI state or credentials. Simultaneous GUI and service processes can compete for the gateway port.
+The service shares no GUI/CLI state or credentials, and simultaneous GUI and service processes can compete for the gateway port.
 Set `MAGPIE_ADDR` in the relevant process environment when separate gateway listeners are needed.
 A non-loopback web listener exposes an unencrypted administration interface; restrict access or use a TLS reverse proxy.
 

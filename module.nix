@@ -7,6 +7,16 @@
 }:
 let
   cfg = config.services.magpie;
+  keyFile = cfg.keyFile != null;
+  # `magpie web` takes its key from the environment alone, so a key file is
+  # read as the service starts and handed over as MAGPIE_WEB_KEY
+  webArgs = [
+    (lib.getExe cfg.package)
+    "web"
+    "--addr"
+    cfg.listenAddress
+    "--no-open"
+  ];
 in
 {
   options = {
@@ -25,6 +35,21 @@ in
         default = "127.0.0.1:3430";
         example = "0.0.0.0:3430";
         description = "Web listening address, including the port. Use brackets around IPv6 addresses.";
+      };
+      keyFile = lib.mkOption {
+        type = lib.types.nullOr lib.types.externalPath;
+        default = null;
+        example = "/run/secrets/magpie-web-key";
+        description = ''
+          File holding the web access key: one line of at least 16 characters,
+          letters, digits and `-` `.` `_` `~` only.
+
+          Unset, magpie web generates a key at each start and prints it with the
+          link in the journal. Set it to keep one key across restarts, so a
+          browser stays signed in — a sops-nix secret, for example. systemd
+          reads the file as root, as the service starts; its contents become
+          `MAGPIE_WEB_KEY`. Must live outside the Nix store.
+        '';
       };
     };
   };
@@ -64,13 +89,23 @@ in
           StateDirectory = "magpie";
           StateDirectoryMode = "0700";
           WorkingDirectory = "/var/lib/magpie";
-          ExecStart = utils.escapeSystemdExecArgs [
-            (lib.getExe cfg.package)
-            "web"
-            "--addr"
-            cfg.listenAddress
-            "--no-open"
-          ];
+          LoadCredential = lib.optional keyFile "webKey:${cfg.keyFile}";
+          ExecStart = utils.escapeSystemdExecArgs (
+            if keyFile then
+              [
+                (pkgs.writeShellScript "magpie-web" ''
+                  MAGPIE_WEB_KEY="$(cat "$CREDENTIALS_DIRECTORY/webKey")" || exit 1
+                  if [ -z "$MAGPIE_WEB_KEY" ]; then
+                    echo "services.magpie.keyFile is empty" >&2
+                    exit 1
+                  fi
+                  export MAGPIE_WEB_KEY
+                  exec ${lib.escapeShellArgs webArgs}
+                '')
+              ]
+            else
+              webArgs
+          );
           Restart = "on-failure";
           RestartSec = 5;
           UMask = "0077";

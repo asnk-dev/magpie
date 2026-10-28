@@ -47,9 +47,15 @@ Its PATH adds the system profile to systemd's default, so magpie finds the agent
 It stores HOME and XDG state beneath `/var/lib/magpie` with directory permissions `0700`, restarts on failure, and opens no firewall ports.
 IPv6 addresses require brackets, for example `[::1]:3430`.
 
-Find the web access link with `journalctl -u magpie`. Upstream generates a new access key at each start.
-To retain a key, use a protected systemd `EnvironmentFile` containing `MAGPIE_WEB_KEY` with at least 16 characters.
-Do not put secrets in Nix expressions or the Nix store.
+Find the web access link with `journalctl -u magpie`. Magpie generates a new access key at each start. `services.magpie.keyFile` keeps one key instead: systemd reads the file as the service starts, as root, and passes its contents to Magpie as `MAGPIE_WEB_KEY`, so a browser stays signed in across restarts.
+
+The file holds one line of at least 16 characters from letters, digits and `-` `.` `_` `~`. `openssl rand -hex 16` writes one; a sops-nix secret works as is:
+
+```nix
+services.magpie.keyFile = config.sops.secrets.magpie-web-key.path;
+```
+
+The key file must live outside the Nix store, which the option enforces; the store is world-readable.
 
 The web address does not change the separate gateway listener, which defaults to `127.0.0.1:3425`.
 The service shares no GUI/CLI state or credentials, and simultaneous GUI and service processes can compete for the gateway port.

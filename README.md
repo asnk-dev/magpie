@@ -12,6 +12,7 @@ Both packages can be installed together. The flake exports an overlay and packag
 
 Every executable is wrapped with `MAGPIE_BUN` pointing at the packaged nixpkgs `bun`, which plugins run on.
 Without it Magpie downloads its own Bun, which NixOS cannot start; with it Magpie's Bun downloads and updates stay off.
+`magpie-app` also sets `WEBKIT_DISABLE_COMPOSITING_MODE=0` by default. Upstream otherwise turns WebKitGTK's GPU compositing off under Wayland or when no DRM render node opens. Export `WEBKIT_DISABLE_COMPOSITING_MODE=1` to turn it off again.
 
 ```sh
 nix build path:.#magpie-cli path:.#magpie-app

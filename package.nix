@@ -52,7 +52,10 @@ in
   ];
   doCheck = false;
   preFixup = lib.optionalString gui ''
-    gappsWrapperArgs+=(--set MAGPIE_BUN ${lib.getExe bun})
+    gappsWrapperArgs+=(
+      --set MAGPIE_BUN ${lib.getExe bun}
+      --set-default WEBKIT_DISABLE_COMPOSITING_MODE 0
+    )
   '';
   postFixup = lib.optionalString (!gui) ''
     for exe in "$out"/bin/*; do

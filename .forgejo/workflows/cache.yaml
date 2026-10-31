@@ -25,43 +25,27 @@ jobs:
         uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Configure niks3 cache
-        uses: https://github.com/Mic92/niks3-action@v1
+      - name: Validate Cachix configuration
+        env:
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+        run: |
+          test -n "$CACHIX_AUTH_TOKEN" || { echo "CACHIX_AUTH_TOKEN repository secret is required" >&2; exit 1; }
+      - name: Validate niks3 OIDC configuration
+        run: |
+          test -n "$ACTIONS_ID_TOKEN_REQUEST_URL" && test -n "$ACTIONS_ID_TOKEN_REQUEST_TOKEN" || { echo "Forgejo OIDC ID token is required for niks3 upload" >&2; exit 1; }
+      - name: Set up niks3 cache
+        uses: https://github.com/Mic92/niks3-action@6d24bc1d87acdfac8e5dc3266f7b28ae99051adf # v1.5.0
         with:
           server-url: https://amber.asnk.io
       - name: Evaluate every supported system
         run: nix flake check --accept-flake-config --all-systems --no-build
-      - name: Build and push release outputs
+      - name: Build packages
+        run: nix build --accept-flake-config --print-build-logs .#magpie-cli .#magpie-app
+      - name: Upload packages to Cachix
         env:
-          CACHIX_AUTH_TOKEN: "${{ secrets.CACHIX_AUTH_TOKEN }}"
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -z "$CACHIX_AUTH_TOKEN" ]]; then
-            echo "CACHIX_AUTH_TOKEN is not configured" >&2
-            exit 1
-          fi
-
           cachix_path="$(nix build --inputs-from . --no-link --print-out-paths nixpkgs#cachix)"
-          export PATH="$cachix_path/bin:$PATH"
-
-          # only the native system is built here
-          system="$(nix eval --impure --raw --expr builtins.currentSystem)"
-
-          pending=()
-          for package in magpie-cli magpie-app; do
-            out="$(nix eval --raw ".#packages.$system.$package.outPath")"
-            if nix path-info --store "https://$CACHIX_CACHE_NAME.cachix.org" "$out" >/dev/null 2>&1; then
-              echo "$package is already cached: $out"
-            else
-              pending+=(".#packages.$system.$package")
-            fi
-          done
-
-          if ((${#pending[@]} == 0)); then
-            echo 'Every release output is already cached.'
-            exit 0
-          fi
-
-          nix build --accept-flake-config --no-link --print-out-paths "${pending[@]}" \
-            | cachix push "$CACHIX_CACHE_NAME"
+          "$cachix_path/bin/cachix" push "$CACHIX_CACHE_NAME" "$(readlink -f result)" "$(readlink -f result-1)"

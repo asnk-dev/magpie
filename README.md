@@ -72,3 +72,9 @@ nix flake check path:.
 Checks build both packages for the current system, and the flake evaluates on every supported system.
 
 The package build does not run upstream's complete Go test suite.
+
+## Updating
+
+`./update.sh` pins `package.nix` to the newest upstream `vX.Y.Z` tag, recomputes `hash` and `vendorHash`, and prints the tag; it prints nothing when the pin is current.
+
+The `Build and cache` workflow runs it daily at 03:00 UTC, or on a manual dispatch with `update` checked. When the pin changes it builds both packages, pushes `chore(app): update magpie to <tag>` to `main` with the workflow token, and uploads the builds to the caches.

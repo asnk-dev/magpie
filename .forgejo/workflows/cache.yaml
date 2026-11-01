@@ -3,14 +3,7 @@ on:
   push:
     branches:
       - main
-  schedule:
-    - cron: "0 3 * * *"
   workflow_dispatch:
-    inputs:
-      update:
-        description: Update magpie to the latest upstream release first
-        type: boolean
-        default: false
 concurrency:
   group: build-and-cache
   cancel-in-progress: true
@@ -32,51 +25,23 @@ jobs:
         uses: actions/checkout@v6
         with:
           persist-credentials: false
-      # Pushes by the automatic token trigger no workflow, so this run builds and caches the update itself.
-      - name: Update magpie to the latest upstream release
-        id: update
-        if: github.event_name == 'schedule' || format('{0}', inputs.update) == 'true'
-        shell: bash
-        run: |
-          set -euo pipefail
-          tag="$(./update.sh)"
-          echo "tag=$tag" >> "$FORGEJO_OUTPUT"
-          if [ -z "$tag" ]; then echo "build=false" >> "$FORGEJO_OUTPUT"; fi
       - name: Validate Cachix configuration
-        if: steps.update.outputs.build != 'false'
         env:
           CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
         run: |
           test -n "$CACHIX_AUTH_TOKEN" || { echo "CACHIX_AUTH_TOKEN repository secret is required" >&2; exit 1; }
       - name: Validate niks3 OIDC configuration
-        if: steps.update.outputs.build != 'false'
         run: |
           test -n "$ACTIONS_ID_TOKEN_REQUEST_URL" && test -n "$ACTIONS_ID_TOKEN_REQUEST_TOKEN" || { echo "Forgejo OIDC ID token is required for niks3 upload" >&2; exit 1; }
       - name: Set up niks3 cache
-        if: steps.update.outputs.build != 'false'
         uses: https://github.com/Mic92/niks3-action@6d24bc1d87acdfac8e5dc3266f7b28ae99051adf # v1.5.0
         with:
           server-url: https://amber.asnk.io
       - name: Evaluate every supported system
-        if: steps.update.outputs.build != 'false'
         run: nix flake check --accept-flake-config --all-systems --no-build
       - name: Build packages
-        if: steps.update.outputs.build != 'false'
         run: nix build --accept-flake-config --print-build-logs .#magpie-cli .#magpie-app
-      - name: Push update to main
-        if: steps.update.outputs.tag != ''
-        env:
-          TOKEN: ${{ github.token }}
-          TAG: ${{ steps.update.outputs.tag }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          git -c user.name="Forgejo Actions" -c user.email="forgejo-actions@noreply.forge.asnk.io" \
-            commit -s -m "chore(app): update magpie to $TAG" package.nix
-          auth="$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
-          git -c http.extraHeader="Authorization: basic $auth" push origin HEAD:main
       - name: Upload packages to Cachix
-        if: steps.update.outputs.build != 'false'
         env:
           CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
         shell: bash

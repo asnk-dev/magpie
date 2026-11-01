@@ -14,7 +14,7 @@ jobs:
         shell: sh
         run: |
           set -eu
-          for path in $(nix build --no-link --print-out-paths nixpkgs#nodejs_24 nixpkgs#git nixpkgs#curl.bin); do
+          for path in $(nix build --no-link --print-out-paths nixpkgs#nodejs_24 nixpkgs#git nixpkgs#curl.bin nixpkgs#coreutils nixpkgs#gnused nixpkgs#gnugrep); do
             echo "$path/bin" >> "$FORGEJO_PATH"
           done
       - name: Check out repository
@@ -26,7 +26,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          echo "tag=$(./update.sh)" >> "$FORGEJO_OUTPUT"
+          tag="$(./update.sh)"
+          echo "tag=$tag" >> "$FORGEJO_OUTPUT"
       - name: Build packages
         if: steps.update.outputs.tag != ''
         run: nix build --accept-flake-config --no-link --print-build-logs .#magpie-cli .#magpie-app

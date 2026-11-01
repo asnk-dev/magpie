@@ -17,14 +17,14 @@ let
 in
 (buildGoModule {
   pname = executable;
-  version = "unstable-2026-10-28";
+  version = "unstable-2026-11-01";
   src = fetchFromGitHub {
     owner = "yetone";
     repo = "magpie";
-    rev = "97b6a36c5b74aa00bd9fc316ca385b6408afa854";
-    hash = "sha256-6YOIWeNFIe5+L2zQHc7OqVzbeVeKMssoOpz1VS3WGlE=";
+    rev = "77e8535887087f9dc89f2749ebf6b32bb07f622f";
+    hash = "sha256-8+TH2fKP3otMzI+kyUpl0zfkDz56f4y8FT7EUp2z8ds=";
   };
-  vendorHash = "sha256-CSFUYQB28DBs0oQSObJEqu07+b7T7DKxINQVu+lHNUw=";
+  vendorHash = "sha256-I6pStP2n2VFSd9xjkzeN2QPkhY5SDx1Tn8za0dpD/ls=";
   subPackages = [ "." ];
   tags =
     if gui then
@@ -48,7 +48,7 @@ in
   ldflags = [
     "-s"
     "-w"
-    "-X main.version=97b6a36"
+    "-X main.version=77e8535"
   ];
   doCheck = false;
   preFixup = lib.optionalString gui ''
@@ -66,7 +66,8 @@ in
     mv "$out/bin/magpie" "$out/bin/${executable}"
   ''
   + lib.optionalString gui ''
-    install -Dm644 internal/gui/icon.png "$out/share/icons/hicolor/64x64/apps/magpie.png"
+    mkdir -p "$out/share/icons/hicolor/512x512/apps"
+    go run build/icon/gen.go app 512 "$out/share/icons/hicolor/512x512/apps/magpie.png"
     mkdir -p "$out/share/applications"
     cp ${
       makeDesktopItem {

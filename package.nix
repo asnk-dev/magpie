@@ -21,8 +21,8 @@ in
   src = fetchFromGitHub {
     owner = "yetone";
     repo = "magpie";
-    rev = "6af6ae98853b91ddb6f2b7453fddc50bc7d6c796";
-    hash = "sha256-FbhVpmAUbW7pfkryFltKIX25tU7mu2Cj+3CANS5BGAg=";
+    rev = "092a86ad22a73a2e0e222f749298678cba8f8e9f";
+    hash = "sha256-Y0DScaY2X2vvYeqghCD96o9UjFVMz1gXL8UsngFAxuY=";
   };
   vendorHash = "sha256-nxO7lvPHI5L8iHuVfjPBjSUOui/OdlQ/9uGW/7GpmtE=";
   subPackages = [ "." ];
@@ -48,7 +48,7 @@ in
   ldflags = [
     "-s"
     "-w"
-    "-X main.version=6af6ae9"
+    "-X main.version=092a86a"
   ];
   doCheck = false;
   preFixup = lib.optionalString gui ''

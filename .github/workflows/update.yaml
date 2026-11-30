@@ -1,0 +1,45 @@
+name: Update magpie
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+concurrency:
+  group: update-magpie
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Install Nix
+        uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      - name: Update magpie to the latest upstream release
+        id: update
+        run: |
+          tag="$(./update.sh)"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Build packages
+        if: steps.update.outputs.tag != ''
+        run: nix build --accept-flake-config --no-link --print-build-logs .#magpie-cli .#magpie-app
+      - name: Push update to main
+        if: steps.update.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.update.outputs.tag }}
+        run: |
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -s -m "chore(app): update magpie to $TAG" package.nix
+          git -c 'credential.helper=!gh auth git-credential' push origin HEAD:main
+      # Pushes by the automatic token trigger no workflow.
+      - name: Start build and cache
+        if: steps.update.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run cache.yaml --ref main

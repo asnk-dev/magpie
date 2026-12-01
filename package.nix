@@ -17,12 +17,12 @@ let
 in
 (buildGoModule {
   pname = executable;
-  version = "unstable-2026-11-30";
+  version = "unstable-2026-12-02";
   src = fetchFromGitHub {
     owner = "yetone";
     repo = "magpie";
-    rev = "de3da8ecd85ac05c3a62a917671b1b843eb51c38";
-    hash = "sha256-D7Y6sH9k1MwofDh36xdROKkfv6Vrt4nxw6Iobpis/Ag=";
+    rev = "8e6f3bf69b1209e0051e4178b68f75b915398239";
+    hash = "sha256-LTyMQeG9EWkdd555uGVOf+YXI/pOC8kWbd2/GxkxYJ4=";
   };
   vendorHash = "sha256-RFTnIdshJAUbLBIgrjD2f6JPpz7V9MGLyNFlXnLH8D0=";
   subPackages = [ "." ];
@@ -48,7 +48,7 @@ in
   ldflags = [
     "-s"
     "-w"
-    "-X main.version=de3da8e"
+    "-X main.version=8e6f3bf"
   ];
   doCheck = false;
   preFixup = lib.optionalString gui ''

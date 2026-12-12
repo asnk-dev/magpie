@@ -21,10 +21,10 @@ in
   src = fetchFromGitHub {
     owner = "yetone";
     repo = "magpie";
-    rev = "32b3a1d9d311df767613f2b0d325fd4b39606fe5";
-    hash = "sha256-9O2MZ9ZFXlkQk+deZRlA0Bq9aQkBCp/jgRzJdPUbZdc=";
+    rev = "3e5d6c017baca9132da41f349a7cca3a47e0c835";
+    hash = "sha256-CthryaubDlkeQ3obsBqYuLjPtsR2ZTDIxuu9KLwLlUo=";
   };
-  vendorHash = "sha256-ozysoQCKLAnZjuzJe2fCy/tx+ynui5aWGfXVW2Kqev8=";
+  vendorHash = "sha256-VN9WBtHeitiZdik/Ea+YQIkspKZVxdiTceakRbCeBDg=";
   subPackages = [ "." ];
   tags =
     if gui then
@@ -48,7 +48,7 @@ in
   ldflags = [
     "-s"
     "-w"
-    "-X main.version=32b3a1d"
+    "-X main.version=3e5d6c0"
   ];
   doCheck = false;
   preFixup = lib.optionalString gui ''
